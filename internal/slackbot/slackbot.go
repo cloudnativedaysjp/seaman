@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"strings"
 
 	"github.com/slack-go/slack"
 	"github.com/slack-go/slack/socketmode"
@@ -16,6 +17,7 @@ import (
 	"github.com/cloudnativedaysjp/seaman/cmd/seaman/config"
 	cndoperationserver "github.com/cloudnativedaysjp/seaman/internal/infra/emtec-ecu"
 	"github.com/cloudnativedaysjp/seaman/internal/infra/gitcommand"
+	"github.com/cloudnativedaysjp/seaman/internal/infra/githubactions"
 	"github.com/cloudnativedaysjp/seaman/internal/infra/githubapi"
 	infra_slack "github.com/cloudnativedaysjp/seaman/internal/infra/slack"
 	"github.com/cloudnativedaysjp/seaman/internal/slackbot/api"
@@ -110,6 +112,28 @@ func Run(ctx context.Context, conf *config.Config) error {
 			WithURL("https://github.com/cloudnativedaysjp/seaman/blob/main/docs/emtec.md")
 		r.HandleInteractionBlockAction(
 			api.ActIdEmtec_SceneNext, c.UpdateSceneToNext)
+	}
+	if conf.Stg.Enabled { // stg
+		org, repo, ok := strings.Cut(conf.Stg.Repository, "/")
+		if !ok {
+			return fmt.Errorf("stg.repository must be org/repo: %s", conf.Stg.Repository)
+		}
+		c := controller.NewStgController(logger, slackFactory,
+			githubactions.NewClientImpl(conf.GitHub.AccessToken),
+			controller.StgTarget{
+				Org:             org,
+				Repo:            repo,
+				Workflow:        conf.Stg.Workflow,
+				Ref:             conf.Stg.Ref,
+				SleepFile:       conf.Stg.SleepFile,
+				AllowedChannels: conf.Stg.AllowedChannels,
+			})
+		const docURL = "https://github.com/cloudnativedaysjp/seaman/blob/main/docs/slack/stg.md"
+		r.HandleMentionedMessage("stg sleep", c.ConfirmSleep).WithURL(docURL)
+		r.HandleMentionedMessage("stg wake", c.ConfirmWake).WithURL(docURL)
+		r.HandleMentionedMessage("stg status", c.ShowStatus).WithURL(docURL)
+		r.HandleInteractionBlockAction(api.ActIdStg_SleepOK, c.Dispatch)
+		r.HandleInteractionBlockAction(api.ActIdStg_WakeOK, c.Dispatch)
 	}
 	{ // common
 		c := controller.NewCommonController(logger,
