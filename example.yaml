@@ -15,3 +15,6 @@ release:
     baseBranch: master
 emtec:
   endpointUrl: localhost:20080
+stg:
+  enabled: false
+  allowedChannels: []

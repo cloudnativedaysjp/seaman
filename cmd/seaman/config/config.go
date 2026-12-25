@@ -42,6 +42,7 @@ type Config struct {
 	GitHubWebhook GitHubWebhookConfig `json:"githubWebhook" validate:"required"`
 	Release       ReleaseConfig       `json:"release" validate:"required"`
 	Emtec         EmtecConfig         `json:"emtec"`
+	Stg           StgConfig           `json:"stg"`
 }
 
 // for each external service
@@ -74,4 +75,18 @@ type ReleaseTarget struct {
 
 type EmtecConfig struct {
 	EndpointUrl string `json:"endpointUrl"`
+}
+
+// StgConfig は stg の縮退（sleep）と復帰（wake）の設定。
+// 実処理は dreamkast-infra の stg-sleep.yml が行い、seaman はそれを workflow_dispatch で起動する。
+type StgConfig struct {
+	Enabled bool `json:"enabled"`
+	// ワークフローがあるリポジトリ（org/repo）
+	Repository string `json:"repository" default:"cloudnativedaysjp/dreamkast-infra"`
+	Workflow   string `json:"workflow" default:"stg-sleep.yml"`
+	Ref        string `json:"ref" default:"main"`
+	// sleep 中かを表すファイル
+	SleepFile string `json:"sleepFile" default:"ecspresso/stg/sleep.json"`
+	// コマンドを受け付ける Slack のチャンネル ID。空ならどのチャンネルでも受け付ける
+	AllowedChannels []string `json:"allowedChannels"`
 }
