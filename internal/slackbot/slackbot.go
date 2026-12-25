@@ -122,8 +122,5 @@ func Run(ctx context.Context, conf *config.Config) error {
 			api.ActIdCommon_Cancel, c.InteractionCancel)
 	}
 
-	if err := r.RunEventLoop(); err != nil {
-		return err
-	}
-	return nil
+	return r.RunEventLoop()
 }
