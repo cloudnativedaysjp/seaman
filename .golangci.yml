@@ -34,6 +34,16 @@ linters:
     - unparam
     - unused
     - whitespace
+  settings:
+    goconst:
+      # GraphQL の変数名などの map のキーは、定数にせずそのまま書く
+      ignore-map-keys: true
+  exclusions:
+    rules:
+      # Slack Block Kit の JSON をそのままの形で書くため、"type" の値などの繰り返しを許す
+      - path: internal/slackbot/view/
+        linters:
+          - goconst
 
 formatters:
   enable:
